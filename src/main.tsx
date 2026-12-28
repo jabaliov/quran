@@ -25,4 +25,4 @@ if ((window as any).QuranTV?.tv?.() || /[?&]tv=1/.test(location.search)) documen
 const box = document.getElementById('app')!; const go = () => open().then(() => { box.textContent = ''; render(<App />, box); install(() => goBack()); connect(); }).catch(() => { box.innerHTML = '<main><h1>ما قدرنا نفتح الفهرس</h1><p>تأكد من الإنترنت، ثم جرّب مرة ثانية.</p><button class="btn main" autofocus>جرّب مرة ثانية</button></main>'; box.querySelector('button')!.onclick = go; }); go();
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => { /* يشتغل بدونها */ }));
-(window as any).quranTV = () => { document.documentElement.dataset.tv = '1'; phoneUp(); };
+(window as any).quranTV = () => { document.documentElement.dataset.tv = '1'; phoneUp(); if (!document.activeElement || document.activeElement === document.body) focusFirst(); };
