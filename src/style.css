@@ -32,3 +32,8 @@ header.over{position:fixed;inset:0 0 auto;z-index:9;height:4.6rem;background:var
 @media(max-width:560px){.screen.mini{inset:auto 0 0;width:100%;border-radius:0}.screen.mini .tube{height:56.25vw}}
 /* على التلفاز لها عمودها، فما تغطي اللي واقف عليه بالريموت */
 html[data-tv] main.room{padding-left:25rem}
+/* شريط الصفحات فوق التلاوة: ثابت مع الآيات، ويختفي مع الأزرار فوق الصور والشاشة السوداء */
+header.over~main .now{top:4.6rem}header.over~main .now.pics,header.over~main .now.black{top:0}html[data-now^=pics] header.over,html[data-now^=black] header.over{z-index:11;background:linear-gradient(#000b,transparent)}header.over[inert]{z-index:0!important}html[data-now~=calm] header.over{opacity:0;transition:opacity .8s}
+@media(max-width:560px){header.over~main .now .top{padding-top:.6rem}}
+/* الاسم فوق الصورة يطلع لما تختفي الأزرار، فما يتراكبان */
+.tag{transition:opacity .8s}.now:not(.calm) .tag{opacity:0;pointer-events:none}
