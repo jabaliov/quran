@@ -47,4 +47,4 @@ header .mark{position:sticky;inset-inline-start:0;right:0;background:var(--ink);
 .track>span:not(.facts)>small.all{white-space:normal;color:var(--text);font-size:.92rem}.lock{padding:.6rem 1rem;margin:.8rem 0 .4rem}
 html[data-tv] .screen:not(.mini) .foot{padding-bottom:.8rem}html[data-tv] .screen:not(.mini) .btn{padding:.3rem .75rem;min-height:2.5rem;font-size:.9rem}
 /* السوداء فورية وكاملة: بدون تدرّج، والحواف سوداء معها */
-html[data-now^=black],html[data-now^=black] body{background:#000}.now.black .foot,.now.black .top,html[data-now^=black] header.over{transition:none!important}.now.calm .foot,html[data-now~=calm] header.over{pointer-events:none}.film{position:absolute;width:1px;height:1px;opacity:.01;pointer-events:none}
+html[data-now^=black],html[data-now^=black] body{background:#000}.now.black .foot,.now.black .top,html[data-now^=black] header.over{transition:none!important}.now.calm .foot,html[data-now~=calm] header.over{pointer-events:none}.film{position:fixed;top:0;left:0;width:1px;height:1px;opacity:.01;pointer-events:none}
