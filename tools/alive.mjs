@@ -1,0 +1,6 @@
+// يشيل المقاطع اللي حذفها يوتيوب أو منع عرضها خارج موقعه. يسأل oEmbed الرسمي بهدوء، ويوقف عند أول رفض
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+const R = new URL('..', import.meta.url).pathname, load = (f, d) => existsSync(R + f) ? JSON.parse(readFileSync(R + f, 'utf8')) : d, ok = new Set(load('pool/alive.json', [])), dead = new Set(load('pool/dead.json', [])), todo = load('public/data/clips.json', []).map(c => c.id).filter(i => !ok.has(i) && !dead.has(i)); let halt = false, i = 0;
+const save = () => { writeFileSync(R + 'pool/alive.json', JSON.stringify([...ok])); writeFileSync(R + 'pool/dead.json', JSON.stringify([...dead])); };
+const work = async () => { while (!halt && i < todo.length) { const id = todo[i++]; try { const r = await fetch(`https://www.youtube.com/oembed?format=json&url=https://www.youtube.com/watch?v=${id}`, { signal: AbortSignal.timeout(10000) }); if (r.status === 429) { halt = true; break; } if (r.ok) ok.add(id); else if ([400, 401, 403, 404].includes(r.status)) dead.add(id); } catch { /* نعيده المرة الجاية */ } if (i % 200 === 0) { save(); console.log(i, '/', todo.length, 'مرفوض', dead.size); } await new Promise(r => setTimeout(r, 120)); } };
+await Promise.all([1, 2, 3].map(work)); save(); console.log(halt ? 'وقف: يوتيوب طلب التمهل' : 'خلص', 'شغال', ok.size, 'مرفوض', dead.size);

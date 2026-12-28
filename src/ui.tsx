@@ -1,0 +1,23 @@
+import type { ComponentChildren } from 'preact';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import qrcode from 'qrcode-generator';
+import { B, clips } from './data';
+import { loved, love, watch } from './store';
+import type { Clip, Item, Tape } from './types';
+export const SITE = 'https://jabaliov.github.io/quran/';
+export const num = (n: number) => n.toLocaleString('en');
+export const clock = (s: number) => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
+export const many = (n: number, one: string, two: string, few: string, lot: string) => n === 1 ? one : n === 2 ? two : `${num(n)} ${n % 100 >= 3 && n % 100 <= 10 ? few : lot}`;
+export const isTV = () => !!document.documentElement.dataset.tv;
+export const useStore = () => { const [, f] = useState(0); useEffect(() => watch(() => f(n => n + 1)), []); };
+export const useClips = () => { const [c, s] = useState<Clip[] | null>(null); useEffect(() => { let y = true; clips().then(x => y && s(x)); return () => { y = false; }; }, []); return c; };
+export function QR({ text, name }: { text: string; name: string }) { const d = useMemo(() => { const q = qrcode(0, 'M'); q.addData(text); q.make(); const n = q.getModuleCount(); let p = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) p += `M${x} ${y}h1v1h-1z`; return { n, p }; }, [text]); return <svg class="qr" viewBox={`-3 -3 ${d.n + 6} ${d.n + 6}`} role="img" aria-label={name}><rect x="-3" y="-3" width={d.n + 6} height={d.n + 6} fill="#fff" /><path d={d.p} fill="#0b1026" /></svg>; }
+export const tapeName = (t: Tape) => [t.kind === 'مرتل' ? '' : t.kind === 'مميز' ? 'تلاوة مميزة' : t.kind, t.note].filter(Boolean).join('، ');
+/** عنوان الشيء وسطره الثاني */
+export function label(i: Item, all?: Clip[] | null): [string, string] { if (i.k === 'tape') { const t = B().tapes.get(i.tape); return [`سورة ${B().surahs[i.surah - 1]?.name ?? ''}`, t ? `${B().who.get(t.who)!.name}، ${t.way}${tapeName(t) ? `، ${tapeName(t)}` : ''}` : '']; } if (i.k === 'clip') { const c = all?.find(x => x.id === i.id); return [c?.t ?? 'مقطع', c?.name ?? c?.c ?? '']; } if (i.k === 'radio') return [i.name, 'إذاعة، بث مباشر']; return ['بث مباشر', '']; }
+export function Love({ item }: { item: Item }) { useStore(); const y = loved(item); return <button class="btn quiet" aria-pressed={y} onClick={() => love(item)}>{y ? 'في المفضلة' : 'أضف للمفضلة'}</button>; }
+/** زر تصفية يفتح خياراته في نافذة، فتبقى الصفحة للقراء */
+export function Pick<T extends string>({ name, all, on, set }: { name: string; all: [T, string][]; on: T; set: (v: T) => void }) { const [open, go] = useState(false); return all.length < 3 ? null : <><button class="btn quiet" aria-pressed={on !== all[0][0]} onClick={() => go(true)}>{name}: {all.find(x => x[0] === on)?.[1]}</button>{open && <Sheet title={name} close={() => go(false)}><div class="pick" data-row>{all.map(([v, t]) => <button data-start={on === v || undefined} aria-pressed={on === v} onClick={() => { set(v); go(false); }}>{t}</button>)}</div></Sheet>}</>; }
+/** يرسم أول دفعة ويزيد مع النزول، فالصفحات الطويلة تفتح فورًا */
+export function Grow<T>({ all, step = 60, children }: { all: T[]; step?: number; children: (x: T, i: number) => ComponentChildren }) { const [n, set] = useState(step); useEffect(() => { set(step); }, [all]); const more = n < all.length; useEffect(() => { if (!more) return; const f = () => { if (scrollY + innerHeight * 3 > document.documentElement.scrollHeight) set(x => x + step); }; f(); addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f); }, [more, n]); return <>{all.slice(0, n).map(children)}</>; }
+export function Sheet({ title, close, children }: { title: string; close: () => void; children: any }) { const r = useRef<HTMLDivElement>(null); useEffect(() => { const was = document.activeElement as HTMLElement | null; const s = r.current!; const app = [...document.querySelectorAll<HTMLElement>('header,main,.bar,.now>.top,.now>.read,.now>.foot')]; app.forEach(e => e.inert = true); (s.querySelector<HTMLElement>('[data-start]') ?? s.querySelector<HTMLElement>('button,a,input'))?.focus(); (window as any).quranSheet = close; return () => { app.forEach(e => e.inert = false); (window as any).quranSheet = null; was?.isConnected && was.focus({ preventScroll: true }); }; }, []); return <div class="sheet" onClick={e => e.target === e.currentTarget && close()}><div ref={r} role="dialog" aria-label={title}><h2>{title}</h2>{children}<div class="row"><button class="btn quiet" onClick={close}>رجوع</button></div></div></div>; }

@@ -1,0 +1,8 @@
+node_modules
+dist
+*.apk
+*.p12
+pool/
+.gradle
+build
+local.properties

@@ -1,0 +1,25 @@
+// يجمع مرشّحين من بحث يوتيوب العام في pool/videos.json. عامل واحد بطيء، يكمّل من حيث وقف، ويوقف عند أول رفض
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+const P = new URL('../pool/', import.meta.url).pathname, load = (f, d) => existsSync(P + f) ? JSON.parse(readFileSync(P + f, 'utf8')) : d;
+const surahs = JSON.parse(readFileSync(process.argv[2], 'utf8')).suwar.map(s => s.name.trim());
+const maqamat = ['النهاوند', 'الصبا', 'البيات', 'الحجاز', 'الرست', 'السيكاه', 'العجم', 'الكرد', 'الجهاركاه', 'النوى أثر'];
+const stars = ['عبد الباسط عبد الصمد', 'المنشاوي', 'مصطفى إسماعيل', 'الحصري', 'محمد رفعت', 'الشحات محمد أنور', 'محمود علي البنا', 'راغب مصطفى غلوش', 'ياسر الدوسري', 'بندر بليلة', 'ماهر المعيقلي', 'سعود الشريم', 'عبدالرحمن السديس', 'ناصر القطامي', 'مشاري العفاسي', 'إسلام صبحي', 'عبدالله الجهني', 'محمد اللحيدان', 'كريم منصوري', 'شهريار پرهيزكار', 'حامد شاكر نژاد', 'رعد الكردي', 'هزاع البلوشي', 'عمر القزابري', 'العيون الكوشي', 'نورين محمد صديق', 'عبدالرشيد صوفي', 'ميثم التمار', 'أحمد الدباغ', 'Muammar ZA', 'Salman Amrillah', 'Fatih Seferagic'];
+const women = ['القارئة عفاف', 'القارئة منة الله رمضان', 'القارئة مي محمد', 'القارئة سمية الديب', 'Maria Ulfah qariah', 'Sharifah Khasif', 'قارئة ماليزية تلاوة', 'Qoriah juara MTQ internasional', 'القارئة حفصة الشعلان', 'qariah Philippines tilawah', 'Jennifer Grout Quran', 'Madinah Javed Quran recitation', 'قارئة مغربية تجويد', 'قارئة جزائرية تلاوة', 'نساء مسابقة القرآن قارئة'];
+const lands = ['مصر', 'السعودية', 'المغرب', 'الجزائر', 'تونس', 'ليبيا', 'السودان', 'اليمن', 'العراق', 'سوريا', 'الأردن', 'فلسطين', 'لبنان', 'الكويت', 'البحرين', 'قطر', 'الإمارات', 'عمان', 'موريتانيا', 'الصومال', 'إيران', 'تركيا', 'باكستان', 'الهند', 'بنغلاديش', 'أفغانستان', 'إندونيسيا', 'ماليزيا', 'نيجيريا', 'السنغال', 'البوسنة', 'الشيشان', 'كردستان', 'أمريكا'];
+const mosques = ['المسجد الحرام', 'المسجد النبوي', 'المسجد الأقصى', 'الجامع الأزهر', 'مسجد الحسين القاهرة', 'مسجد السيدة زينب القاهرة', 'مسجد عمرو بن العاص', 'مسجد الحسن الثاني', 'الجامع الأموي', 'جامع الشيخ زايد الكبير', 'المسجد الكبير الكويت', 'العتبة الحسينية', 'العتبة العلوية', 'العتبة الرضوية مشهد', 'آيا صوفيا', 'مسجد الاستقلال جاكرتا', 'جامع الزيتونة', 'جامع الجزائر', 'مسجد قباء'];
+const comps = ['مسابقة الملك عبدالعزيز الدولية', 'جائزة دبي الدولية للقرآن الكريم', 'مسابقة ماليزيا الدولية للقرآن', 'مسابقة كتارا لتلاوة القرآن', 'مسابقة إيران الدولية للقرآن', 'جائزة الكويت الدولية للقرآن', 'مسابقة عطر الكلام', 'دولة التلاوة', 'مسابقة مصر العالمية للقرآن', 'جائزة الجزائر الدولية للقرآن', 'جائزة محمد السادس للقرآن', 'مزامير داوود', 'برنامج محفل القران', 'تاج القرآن الكريم مسابقة'];
+const jobs = [...maqamat.flatMap(m => [[`تلاوة بمقام ${m}`, { maqam: m }], [`تلاوات مختارة مقام ${m}`, { maqam: m }], [`قصار السور مقام ${m}`, { maqam: m }], [`عشائية بمقام ${m}`, { maqam: m }], ...stars.slice(0, 14).map(s => [`${s} مقام ${m}`, { maqam: m }])]),
+  ...women.flatMap(w => [[w, { women: 1 }], [`${w} سورة`, { women: 1 }]]), ...comps.flatMap(c => [[`${c} تلاوة`, { comp: c }], [`${c} الفائز بالمركز الأول`, { comp: c }], [`${c} الحلقة كاملة`, { comp: c }]]),
+  ...mosques.flatMap(m => [[`تلاوة خاشعة ${m}`, { mosque: m }], [`تراويح ${m} سورة`, { mosque: m }]]), ...lands.map(l => [`أشهر تلاوة قارئ من ${l}`, { land: l }]), ...stars.map(s => [`أشهر تلاوات ${s}`, { star: s }]), ...surahs.flatMap(s => [[`سورة ${s} تلاوة مشهورة`, { surah: s }], [`مقطع من سورة ${s} تلاوة خاشعة`, { surah: s }]])];
+const done = new Set(load('done.json', [])), pool = load('videos.json', {}), walk = (n, f) => { if (n && typeof n === 'object') for (const k in n) { f(k, n[k]); walk(n[k], f); } };
+const sec = t => t ? t.split(':').reduce((a, b) => a * 60 + +b, 0) : 0, num = t => +(t ?? '').replace(/[^\d]/g, '') || 0; let n = 0;
+const save = () => { writeFileSync(P + 'videos.json', JSON.stringify(pool)); writeFileSync(P + 'done.json', JSON.stringify([...done])); };
+for (const [q, tag] of jobs) {
+  if (done.has(q)) continue;
+  const r = await fetch('https://www.youtube.com/youtubei/v1/search?prettyPrint=false', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ context: { client: { clientName: 'WEB', clientVersion: '2.20261222.00.00', hl: 'ar', gl: 'SA' } }, query: q }) }).catch(e => ({ ok: false, status: String(e) }));
+  if (!r.ok) { save(); console.log('وقفنا عند الرفض', r.status, q); process.exit(1); }
+  walk(await r.json(), (k, v) => { if (k !== 'videoRenderer' || !v.lengthText) return; const o = v.ownerText?.runs?.[0]; const e = pool[v.videoId] ??= { t: v.title?.runs?.map(x => x.text).join('') ?? '', s: sec(v.lengthText.simpleText), v: num(v.viewCountText?.simpleText), c: o?.text ?? '', ci: o?.navigationEndpoint?.browseEndpoint?.browseId ?? '', q: [] }; e.q.push(tag); });
+  done.add(q); if (++n % 20 === 0) { save(); console.log(done.size, '/', jobs.length, Object.keys(pool).length); }
+  await new Promise(r => setTimeout(r, 2200 + Math.random() * 900));
+}
+save(); console.log('خلص', done.size, Object.keys(pool).length);

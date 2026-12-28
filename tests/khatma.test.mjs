@@ -1,0 +1,7 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
+import { portion, place, index, roll, daysLeft, plus } from '../src/khatma.ts';
+const words = JSON.parse(readFileSync(new URL('../public/data/words.json', import.meta.url))), ayat = words.map(s => s.length), size = words.flat().map(w => w.length);
+test('المصحف كامل: 6236 آية', () => assert.equal(size.length, 6236));
+test('كل مدة تختم في يومها الأخير وأيامها متقاربة', () => { for (const d of [3, 7, 30, 60]) { let at = 0; const parts = []; for (let i = d; i > 0; i--) { const to = portion(size, at, i); assert.ok(to > at); parts.push(size.slice(at, to).reduce((a, b) => a + b, 0)); at = to; } assert.equal(at, 6236); assert.ok(Math.max(...parts) / Math.min(...parts) < 1.35, `${d}: ${Math.min(...parts)} ${Math.max(...parts)}`); } });
+test('مكان الآية ذهابًا ورجوعًا', () => { for (const i of [0, 6, 7, 292, 293, 6235]) { const [s, a] = place(ayat, i); assert.equal(index(ayat, s, a), i); } assert.deepEqual(place(ayat, 7), [2, 1]); assert.deepEqual(place(ayat, 6235), [114, 6]); });
+test('يوم فائت ينقسم على الباقي', () => { const k = { tape: 1, end: plus('2026-12-28', 29), at: 0, day: '2026-12-28', to: portion(size, 0, 30) }; assert.equal(daysLeft(k, '2026-12-28'), 30); assert.equal(roll(k, size, '2026-12-28'), k); const n = roll(k, size, '2026-12-30'); assert.ok(n.to > k.to); assert.equal(daysLeft(k, '2027-03-01'), 1); assert.equal(roll(k, size, '2027-03-01').to, 6236); });

@@ -1,0 +1,27 @@
+name: pages
+on:
+  push: { branches: [main] }
+  workflow_dispatch: {}
+  schedule: [{ cron: '23 * * * *' }]
+permissions: { contents: read, pages: write, id-token: write }
+concurrency: { group: pages, cancel-in-progress: true }
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
+    # كل ساعة نشيّك على البث المباشر، وما ننشر إلا إذا تغيّر
+    env: { GO: "${{ github.event_name != 'schedule' }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - id: live
+        run: node tools/live.mjs https://jabaliov.github.io/quran/data/live.json
+      - if: env.GO == 'true' || steps.live.outputs.changed == 'true'
+        run: npm ci && npm test && npm run build
+      - if: env.GO == 'true' || steps.live.outputs.changed == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+      - id: d
+        if: env.GO == 'true' || steps.live.outputs.changed == 'true'
+        uses: actions/deploy-pages@v4
