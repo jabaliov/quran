@@ -35,7 +35,7 @@ export function play(line: Line, from?: number, say?: string) {
   const k = textKey(t.way), s = item.surah; if (k) text(k, s).then(async w => { if (my !== turn || !now) return; now.words = w; tell(); const b = await beats(t, s, w.length); if (my === turn && now) { now.beats = b; tick(); tell(); } }).catch(() => { /* الصوت يكمّل بدون نص */ });
   session(); tell();
 }
-export const pause = () => { audio.pause(); keep(); };
+export const pause = () => { clearTimeout(resting); resting = 0; audio.pause(); keep(); };
 export const toggle = () => { if (!now || now.item.k !== 'tape' && now.item.k !== 'radio') return; if (audio.paused) audio.play().catch(() => tell()); else pause(); };
 export const skip = (d: 1 | -1) => { if (now) play({ ...now.line, at: d > 0 ? next(now.line) : prev(now.line) }); };
 export const pick = (at: number) => { if (now) play({ ...now.line, at }); };
@@ -59,7 +59,7 @@ addEventListener('hashchange', () => { if (on_) hold(); });
 /** إشعار أندرويد وأزراره */
 export const title = (i: Item): [string, string] => { if (i.k === 'radio') return [i.name, 'بث مباشر']; const t = i.k === 'tape' && B().tapes.get(i.tape); return t && i.k === 'tape' ? [`سورة ${B().surahs[i.surah - 1].name}`, `${B().who.get(t.who)!.name}، ${t.way}`] : ['قرآن', '']; };
 function shell() { if (now) tv()?.playing?.(...title(now.item), on_); }
-(window as any).quranKey = (k: string) => { if (!now) return; if (k === 'toggle') toggle(); else if (k === 'play') audio.play().catch(() => tell()); else if (k === 'pause') pause(); else if (k === 'next') skip(1); else if (k === 'prev') skip(-1); else if (k === 'forward') seek(audio.currentTime + 10); else if (k === 'rewind') seek(audio.currentTime - 10); };
+(window as any).quranKey = (k: string) => { const v = (window as any).quranTube; if (v) return v(k); if (!now) return; if (k === 'toggle') toggle(); else if (k === 'play') audio.play().catch(() => tell()); else if (k === 'pause') pause(); else if (k === 'next') skip(1); else if (k === 'prev') skip(-1); else if (k === 'forward') seek(audio.currentTime + 10); else if (k === 'rewind') seek(audio.currentTime - 10); };
 audio.addEventListener('timeupdate', () => { tick(); if (Date.now() - saved > 8000) { saved = Date.now(); keep(); } });
 audio.addEventListener('playing', () => { tries = 0; if (now) { now.busy = false; now.bad = undefined; } on_ = true; hold(); shell(); tell(); });
 audio.addEventListener('waiting', () => { if (now) { now.busy = true; tell(); } });

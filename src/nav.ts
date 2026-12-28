@@ -24,6 +24,7 @@ function step(dir: Dir, near: boolean): boolean {
     if (c < cost) { cost = c; best = e; }
   }
   if (!best && horizontal && from.closest('.keys')) best = document.querySelector<HTMLElement>('.finds a,.finds button');
+  if (!best && dir === 'ArrowLeft' && !from.closest('.screen')) best = document.querySelector<HTMLElement>('.screen.mini .btn');
   if (!best) return false;
   focus(best); return true;
 }
