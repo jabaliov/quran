@@ -37,3 +37,12 @@ header.over~main .now{top:4.6rem}header.over~main .now.pics,header.over~main .no
 @media(max-width:560px){header.over~main .now .top{padding-top:.6rem}}
 /* الاسم فوق الصورة يطلع لما تختفي الأزرار، فما يتراكبان */
 .tag{transition:opacity .8s}.now:not(.calm) .tag{opacity:0;pointer-events:none}
+/* قائمة المقاطع بالمعلومات: القارئ ثم السورة ثم المقام والمسجد، والمدة والمشاهدات بطرفها */
+.head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.4rem 1rem;margin:2.6rem 0 1rem}.head h1,.head h2{margin:0}h1+.head,main>.head:first-child{margin-top:0}
+.tracks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,24rem),1fr));gap:0 2rem}.track{display:flex;gap:.9rem;align-items:flex-start;padding:.8rem .5rem;border-bottom:1px solid #26336a;min-width:0}.track:hover{background:var(--lift)}.track>span:not(.facts){flex:1;min-width:0}.track b,.track i,.track em,.track small{display:block;font-style:normal}.track i{color:var(--gold);font:500 1.1rem 'Kufam Variable'}.track em{color:var(--silver);font-size:.9rem}.track small{color:var(--soft);font-size:.8rem}.track>span:not(.facts)>small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.track img{width:5.4rem;height:4.05rem;object-fit:cover;border-radius:4px;background:var(--lift)}.facts{text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums}
+/* صفحة الفيديو: الخروج فوقه مباشرة، والباقي تحته ويتمرر */
+.exits{display:flex;gap:.7rem;padding:.5rem var(--gap)}.exits:empty{display:none}.screen:not(.mini) .foot{max-height:55vh;overflow-y:auto}.lock{text-align:center}.lock p{margin:.2rem auto}.lock p.soft{font-size:.85rem}.doors{text-align:center}.doors p{margin:.6rem auto 0}.link{direction:ltr;text-align:left;overflow-wrap:anywhere;background:var(--deep);border-radius:6px;padding:.6rem .8rem;font-size:.85rem;-webkit-user-select:all;user-select:all}
+header .mark{position:sticky;inset-inline-start:0;right:0;background:var(--ink);padding-inline-end:.6rem;z-index:1}html[data-now^=pics] header .mark,html[data-now^=black] header .mark{background:none}
+@media(max-width:760px) and (orientation:portrait){.exits .btn{flex:1}.screen:not(.mini) .tube{flex:none;height:56.25vw;min-height:200px}.screen:not(.mini) .foot{flex:1;max-height:none;background:none}}
+.track>span:not(.facts)>small.all{white-space:normal;color:var(--text);font-size:.92rem}.lock{padding:.6rem 1rem;margin:.8rem 0 .4rem}
+html[data-tv] .screen:not(.mini) .foot{padding-bottom:.8rem}html[data-tv] .screen:not(.mini) .btn{padding:.3rem .75rem;min-height:2.5rem;font-size:.9rem}
