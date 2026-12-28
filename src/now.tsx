@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { createPortal } from 'preact/compat';
 import { B, textKey } from './data';
 import { audio, D, lastLoop, loop, N, on, pause, pick, play, sameAyah, seek, seekAyah, setDrill, skip, sleep, sleepLeft, stop, toggle } from './play';
 import { pictures } from './pics';
@@ -22,13 +23,32 @@ export function AddTo({ item, close }: { item: Item; close: () => void }) { cons
 const IPHONE = !document.documentElement.requestFullscreen && 'webkitEnterFullscreen' in HTMLVideoElement.prototype;
 // الآيفون ما يخفي حواف المتصفح إلا لفيديو، فنملأ شاشته بفيديو أسود صامت. واحد للموقع كله، لأن الآيفون يبغاه جاهز لحظة الضغطة
 const film: any = IPHONE ? Object.assign(document.createElement('video'), { className: 'film', src: './black.mp4', muted: true, playsInline: true, loop: true, preload: 'auto', tabIndex: -1 }) : null; if (film) { film.setAttribute('aria-hidden', 'true'); document.body.append(film); }
-let dim = false; const shade = () => { if (film) { film.play().catch(() => { /* يبقى أسود بدونه */ }); try { film.webkitEnterFullscreen(); } catch { /* ما جهز الملف: تبقى الشاشة السوداء العادية */ } } else if (!(window as any).QuranTV && !isTV()) document.documentElement.requestFullscreen?.().catch(() => { /* المتصفح رفض */ }); };
-/** تلاوة تبدأ والشاشة سوداء من أول لحظة. لازم تنادى من الضغطة نفسها */
-export const inTheDark = (go: () => void) => { dim = true; shade(); go(); };
+const shade = () => { if (film) { film.play().catch(() => { /* يبقى أسود بدونه */ }); try { film.webkitEnterFullscreen(); } catch { /* ما جهز الملف: تبقى الشاشة السوداء العادية */ } } else if (!(window as any).QuranTV && !isTV()) document.documentElement.requestFullscreen?.().catch(() => { /* المتصفح رفض */ }); };
+/** زر إيقاف الفيديو الأسود يوقف الصوت نفسه. الخروج منه وقفل الجوال يوقفانه لحالهما، فننتظر لحظة ونتأكد إنها ضغطة */
+function useFilm(on: unknown, end: () => void, stop: () => boolean, resume: () => void) {
+  useEffect(() => {
+    const v = film; if (!v || !on) return; let h = 0, mine = false; const drop = () => clearTimeout(h), out = () => { drop(); v.pause(); end(); };
+    const stopped = () => { const at = Date.now(); drop(); h = setTimeout(() => { if (v.webkitDisplayingFullscreen && v.paused && !document.hidden && Date.now() - at < 1200) mine = stop(); }, 500) as unknown as number; }, again = () => { drop(); if (mine) { mine = false; resume(); } };
+    const all: [string, () => void][] = [['webkitendfullscreen', out], ['pause', stopped], ['play', again]]; all.forEach(([k, f]) => v.addEventListener(k, f)); document.addEventListener('visibilitychange', drop); return () => { drop(); all.forEach(([k, f]) => v.removeEventListener(k, f)); document.removeEventListener('visibilitychange', drop); };
+  }, [!!on]);
+}
+// حواف المتصفح تتلون بالأسود في المتصفحات اللي تسمح
+function useEdges(on: boolean) { useEffect(() => { if (!on) return; const m = document.querySelector<HTMLMetaElement>('meta[name=theme-color]'), was = m?.content; if (m) m.content = '#000000'; return () => { if (m && was) m.content = was; }; }, [on]); }
+/** الشاشة السوداء فوق الفيديو: يكمّل من مكانه، وأي لمسة أو زر يرجّع الصورة */
+export function Dark({ off }: { off: boolean }) {
+  const [on, set] = useState(false), tube = (k: string) => (window as any).quranTube?.(k); useEdges(on); useFilm(on, () => set(false), () => { tube('pause'); return true; }, () => tube('play')); useEffect(() => { if (off) set(false); }, [off]);
+  useEffect(() => {
+    if (!on) return; const app = (window as any).QuranTV, d = document.documentElement.dataset; d.now = 'black calm'; app?.full?.(true);
+    const key = (e: KeyboardEvent) => { if (/^(Media|Audio)/.test(e.key) || e.repeat) return; e.preventDefault(); e.stopImmediatePropagation(); set(false); }, full = () => { if (!document.fullscreenElement) set(false); };
+    addEventListener('keydown', key, true); document.addEventListener('fullscreenchange', full);
+    return () => { removeEventListener('keydown', key, true); document.removeEventListener('fullscreenchange', full); delete d.now; app?.full?.(false); if (document.fullscreenElement) document.exitFullscreen().catch(() => { /* طلع لحاله */ }); };
+  }, [on]);
+  return <><button class="btn quiet" onClick={() => { shade(); set(true); }}>شاشة سوداء</button>{on && createPortal(<div class="dark" onClick={() => set(false)} />, document.body)}</>;
+}
 type Mode = 'text' | 'pics' | 'black'; const LOOPS: [Loop, string][] = [['off', 'بدون تكرار'], ['one', 'كرّر السورة'], ['shuffle', 'عشوائي']];
 export function Now() {
-  const n = useNow(), t = useTime(), [mode, setMode] = useState<Mode>(() => dim ? 'black' : get('mode', 'text')), [calm, setCalm] = useState(dim), [sheet, setSheet] = useState(''), box = useRef<HTMLDivElement>(null), c = useClips();
-  const quiet = useRef(false); quiet.current = calm; useEffect(() => { dim = false; }, []);
+  const n = useNow(), t = useTime(), [mode, setMode] = useState<Mode>(get('mode', 'text')), [calm, setCalm] = useState(false), [sheet, setSheet] = useState(''), box = useRef<HTMLDivElement>(null), c = useClips();
+  const quiet = useRef(false); quiet.current = calm;
   // السوداء تختفي أزرارها فورًا، وما يرجعها إلا لمسة أو زر، مو حركة فأرة. وأول لمسة تكشف الأزرار بس وما تضغط شيئًا
   useEffect(() => {
     let h = 0; const hush = () => { clearTimeout(h); h = setTimeout(() => (mode === 'black' || !audio.paused) && !document.querySelector('.sheet') && setCalm(true), mode === 'text' ? 9000 : 4500) as unknown as number; };
@@ -42,14 +62,7 @@ export function Now() {
     };
     if (mode !== 'black' || !quiet.current) { setCalm(false); hush(); } const e = ['keydown', 'pointermove', 'pointerdown']; e.forEach(x => addEventListener(x, f, true)); return () => { clearTimeout(h); e.forEach(x => removeEventListener(x, f, true)); };
   }, [mode, sheet]);
-  // حواف المتصفح تتلون بلون الصفحة في المتصفحات اللي تسمح
-  useEffect(() => { if (mode !== 'black') return; const m = document.querySelector<HTMLMetaElement>('meta[name=theme-color]'), was = m?.content; if (m) m.content = '#000000'; return () => { if (m && was) m.content = was; }; }, [mode]);
-  // زر إيقاف الفيديو الأسود يوقف التلاوة. الخروج منه وقفل الجوال يوقفانه لحالهما، فننتظر لحظة ونتأكد إنها ضغطة
-  useEffect(() => {
-    const v = film; if (!v) return; let h = 0, mine = false; const drop = () => clearTimeout(h), end = () => { drop(); v.pause(); setMode('text'); };
-    const stopped = () => { const at = Date.now(); drop(); h = setTimeout(() => { if (v.webkitDisplayingFullscreen && v.paused && !document.hidden && Date.now() - at < 1200 && !audio.paused) { mine = true; pause(); } }, 500) as unknown as number; }, again = () => { drop(); if (mine) { mine = false; audio.play().catch(() => { /* يشغّله من الصفحة */ }); } };
-    const all: [string, () => void][] = [['webkitendfullscreen', end], ['pause', stopped], ['play', again]]; all.forEach(([k, f]) => v.addEventListener(k, f)); document.addEventListener('visibilitychange', drop); return () => { drop(); all.forEach(([k, f]) => v.removeEventListener(k, f)); document.removeEventListener('visibilitychange', drop); };
-  }, [!!n]);
+  useEdges(mode === 'black'); useFilm(n, () => setMode('text'), () => { if (audio.paused) return false; pause(); return true; }, () => { audio.play().catch(() => { /* يشغّله من الصفحة */ }); });
   useEffect(() => { if (mode === 'text') box.current?.querySelector<HTMLElement>('.is')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, [n?.ayah, mode, n?.words]);
   useEffect(() => { const f = (window as any).QuranTV?.full; f?.call((window as any).QuranTV, mode !== 'text'); return () => { f?.call((window as any).QuranTV, false); if (document.fullscreenElement) document.exitFullscreen().catch(() => { /* طلع لحاله */ }); }; }, [mode]);
   useEffect(() => { const d = document.documentElement.dataset; d.now = mode + (calm ? ' calm' : ''); return () => { delete d.now; }; }, [mode, calm]);
