@@ -46,3 +46,5 @@ header .mark{position:sticky;inset-inline-start:0;right:0;background:var(--ink);
 @media(max-width:760px) and (orientation:portrait){.exits .btn{flex:1}.screen:not(.mini) .tube{flex:none;height:56.25vw;min-height:200px}.screen:not(.mini) .foot{flex:1;max-height:none;background:none}}
 .track>span:not(.facts)>small.all{white-space:normal;color:var(--text);font-size:.92rem}.lock{padding:.6rem 1rem;margin:.8rem 0 .4rem}
 html[data-tv] .screen:not(.mini) .foot{padding-bottom:.8rem}html[data-tv] .screen:not(.mini) .btn{padding:.3rem .75rem;min-height:2.5rem;font-size:.9rem}
+/* السوداء فورية وكاملة: بدون تدرّج، والحواف سوداء معها */
+html[data-now^=black],html[data-now^=black] body{background:#000}.now.black .foot,.now.black .top,html[data-now^=black] header.over{transition:none!important}.now.calm .foot,html[data-now~=calm] header.over{pointer-events:none}.film{position:absolute;width:1px;height:1px;opacity:.01;pointer-events:none}
